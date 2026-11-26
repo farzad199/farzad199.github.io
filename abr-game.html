@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Be the ABR algorithm</title>
+<style>
+:root{--bg:#fff;--ink:#13233A;--soft:#5a6576;--line:#e3e3e3;--card:#f4f3ef;--accent:#B4501F;--mint:#b8f5d0}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1622;--ink:#f2f0ea;--soft:#a8b3c2;--line:#2a3442;--card:#1a2433}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--accent);color:#fff;padding:20px 18px}
+header h1{margin:0;font-size:26px;line-height:1.15}
+header p{margin:6px 0 0;opacity:.9}
+main{max-width:560px;margin:0 auto;padding:20px 18px 40px}
+h2{font-size:22px;margin:0 0 8px}
+.hint{color:var(--soft);margin:0 0 12px}
+label{display:block;font-weight:600;margin:16px 0 6px}
+input{width:100%;font-size:16px;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+button{font:inherit;cursor:pointer}
+.big{width:100%;min-height:52px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:700;font-size:18px;margin-top:16px}
+.alt{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.opts{display:grid;gap:10px;margin-top:8px}
+.opts button{min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;font-weight:600;text-align:left;padding:10px 16px;display:flex;justify-content:space-between;align-items:center}
+.opts button span{font-weight:400;color:var(--soft);font-size:16px}
+.dots{display:flex;gap:8px;margin:4px 0 14px}
+.dots i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.dots i.on{background:var(--accent)}
+.lock{background:var(--card);border-radius:12px;padding:16px;margin-top:8px}
+.lock b{font-size:20px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:var(--card);border-radius:12px;padding:12px}
+.num{font-size:28px;font-weight:700}
+.stat span{display:block;font-size:13px;color:var(--soft)}
+.score{grid-column:1/-1;background:var(--mint);color:#0b2b1b}
+.score span{color:#0b2b1b}
+.score .num{font-size:44px}
+.picks{grid-column:1/-1}
+.picks .num{font-size:18px;line-height:1.4}
+[hidden]{display:none!important}
+button:focus-visible,input:focus-visible{outline:3px solid #2b7cff;outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+<h1>Be the ABR algorithm</h1>
+<p>HTTP adaptive streaming · Universität Klagenfurt</p>
+</header>
+<main>
+
+<section id="start">
+<h2>How it works</h2>
+<p class="hint">Each round you pick the quality for the next 1-second segment, without knowing the bandwidth. Then your teacher reveals that second's bandwidth on the slide and you tap Next. Five rounds. You start with 2 s of video in the buffer.</p>
+<button class="big" id="go">Start</button>
+</section>
+
+<section id="round" hidden>
+<div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i></div>
+<h2 id="title">Second 1 of 5</h2>
+<div id="pick">
+<p class="hint">Pick the quality for this segment.</p>
+<div class="opts" id="opts"></div>
+</div>
+<div id="wait" hidden>
+<div class="lock"><b id="locked"></b><p class="hint" style="margin:6px 0 0">Watch the slide. Tap Next when your teacher reveals this second.</p></div>
+<button class="big" id="next">Next</button>
+</div>
+</section>
+
+<section id="end" hidden>
+<h2 id="who">Your result</h2>
+<div class="stats">
+<div class="stat"><div class="num" id="stall">–</div><span>Freeze time (s)</span></div>
+<div class="stat"><div class="num" id="sw">–</div><span>Quality switches</span></div>
+<div class="stat"><div class="num" id="avg">–</div><span>Average bitrate (Mbps)</span></div>
+<div class="stat"><div class="num" id="bufend">–</div><span>Buffer at the end (s)</span></div>
+<div class="stat picks"><div class="num" id="pk">–</div><span>Your picks</span></div>
+<div class="stat score"><div class="num" id="qoe">–</div><span>Your QoE score. Now scan the Slido code on the slide and pick your range.</span></div>
+</div>
+<button class="big alt" id="again">Play again</button>
+</section>
+
+</main>
+<script>
+(function(){
+  var B=[0.4,1,2.5,5], Q=['240p','480p','720p','1080p'], BW=[4,2.5,0.8,1.5,5];
+  var picks=[];
+  function $(id){return document.getElementById(id)}
+  function show(id){['start','round','end'].forEach(function(x){$(x).hidden=(x!==id)})}
+  $('opts').innerHTML=Q.map(function(q,i){return '<button data-q="'+i+'">'+q+'<span>'+B[i]+' Mbps</span></button>'}).join('');
+  function round(){
+    var n=picks.length;
+    $('title').textContent='Second '+(n+1)+' of 5';
+    var d=$('dots').children; for(var i=0;i<5;i++) d[i].className=i<=n?'on':'';
+    $('pick').hidden=false; $('wait').hidden=true;
+  }
+  $('go').onclick=function(){picks=[]; show('round'); round(); window.scrollTo(0,0)};
+  $('opts').onclick=function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    var q=+b.getAttribute('data-q'); picks.push(q);
+    $('locked').textContent='Locked in '+Q[q]+' for second '+picks.length;
+    $('next').textContent=picks.length<5?'Next':'See my result';
+    $('pick').hidden=true; $('wait').hidden=false;
+  };
+  $('next').onclick=function(){
+    if(picks.length<5){round();return}
+    var buf=2, stall=0, sum=0, dq=0, sw=0;
+    picks.forEach(function(q,i){
+      buf-=B[q]/BW[i]; if(buf<0){stall-=buf;buf=0} buf+=1; sum+=B[q];
+      if(i){dq+=Math.abs(B[q]-B[picks[i-1]]); if(q!==picks[i-1]) sw++}
+    });
+        $('stall').textContent=stall.toFixed(1);
+    $('sw').textContent=sw;
+    $('avg').textContent=(sum/5).toFixed(2);
+    $('bufend').textContent=buf.toFixed(1);
+    $('pk').textContent=picks.map(function(q){return Q[q]}).join(' · ');
+    $('qoe').textContent=((sum-4.3*stall-dq)/5).toFixed(2);
+    show('end'); window.scrollTo(0,0);
+  };
+  $('again').onclick=function(){show('start')};
+})();
+</script>
+</body>
+</html>
