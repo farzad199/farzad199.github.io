@@ -36,6 +36,11 @@ button{font:inherit;cursor:pointer}
 .score span{color:#0b2b1b}
 .score .num{font-size:44px}
 .picks{grid-column:1/-1}
+.nick{margin:0 0 12px;color:var(--soft)}
+.nick b{color:var(--accent)}
+.lbl{display:block;font-weight:600;margin:0 0 6px}
+.small{font-size:15px;margin-top:8px}
+.sent{margin:14px 0 0;font-weight:600}
 .picks .num{font-size:18px;line-height:1.4}
 [hidden]{display:none!important}
 button:focus-visible,input:focus-visible{outline:3px solid #2b7cff;outline-offset:2px}
@@ -50,7 +55,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #2b7cff;outline-offse
 
 <section id="start">
 <h2>How it works</h2>
-<p class="hint">Each round you pick the quality for the next 1-second segment, without knowing the bandwidth. Then your teacher reveals that second's bandwidth on the slide and you tap Next. Five rounds. You start with 2 s of video in the buffer.</p>
+<label for="name" class="lbl">Your name</label>
+<input id="name" maxlength="24" autocomplete="off" placeholder="">
+<p class="nick small">Leave it empty and you play as <b id="nick1"></b></p>
+<p class="hint">Each round you pick the quality for the next 1-second segment, without knowing the bandwidth. Then your teacher reveals that second's bandwidth on the slide and you tap Next. Five rounds. You start with 2 s of video in the buffer, and the last segment was downloaded at 3 Mbps.</p>
 <button class="big" id="go">Start</button>
 </section>
 
@@ -58,7 +66,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #2b7cff;outline-offse
 <div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i></div>
 <h2 id="title">Second 1 of 5</h2>
 <div id="pick">
-<p class="hint">Pick the quality for this segment.</p>
+<p class="hint" id="known">Last measured throughput 3 Mbps · buffer 2 s. Pick the quality for this segment.</p>
 <div class="opts" id="opts"></div>
 </div>
 <div id="wait" hidden>
@@ -69,32 +77,45 @@ button:focus-visible,input:focus-visible{outline:3px solid #2b7cff;outline-offse
 
 <section id="end" hidden>
 <h2 id="who">Your result</h2>
+<p class="nick">Nickname on the leaderboard · <b id="nick2"></b></p>
 <div class="stats">
 <div class="stat"><div class="num" id="stall">–</div><span>Freeze time (s)</span></div>
 <div class="stat"><div class="num" id="sw">–</div><span>Quality switches</span></div>
 <div class="stat"><div class="num" id="avg">–</div><span>Average bitrate (Mbps)</span></div>
 <div class="stat"><div class="num" id="bufend">–</div><span>Buffer at the end (s)</span></div>
 <div class="stat picks"><div class="num" id="pk">–</div><span>Your picks</span></div>
-<div class="stat score"><div class="num" id="qoe">–</div><span>Your QoE score. Now scan the Slido code on the slide and pick your range.</span></div>
+<div class="stat score"><div class="num" id="qoe">–</div><span>Your QoE score</span></div>
 </div>
+<p class="sent" id="sent">Sending your score…</p>
 <button class="big alt" id="again">Play again</button>
 </section>
 
 </main>
 <script>
+// Paste your Apps Script web app URL here (ends with /exec)
+var ENDPOINT = "https://script.google.com/macros/s/AKfycbwc96Pi9WHidWVtv8CygH-IPzqrm5uR4Bh5xSavTpOvSk4TMCNdrJqOM4kA2PXCGwC0/exec";
 (function(){
   var B=[0.4,1,2.5,5], Q=['240p','480p','720p','1080p'], BW=[4,2.5,0.8,1.5,5];
   var picks=[];
+  var A=['Blue','Red','Green','Golden','Silver','Purple','Orange','Pink','Swift','Lucky','Brave','Calm','Happy','Clever','Sunny','Frosty'];
+  var N=['Fox','Panda','Tiger','Otter','Eagle','Koala','Wolf','Falcon','Dolphin','Lynx','Owl','Bear','Hare','Gecko','Moose','Shark'];
+  var rnd, nick;
+  try{rnd=localStorage.getItem('abrNick')}catch(e){}
+  if(!rnd){rnd=A[Math.floor(Math.random()*A.length)]+' '+N[Math.floor(Math.random()*N.length)]+' '+(10+Math.floor(Math.random()*90));try{localStorage.setItem('abrNick',rnd)}catch(e){}}
+  nick=rnd;
   function $(id){return document.getElementById(id)}
   function show(id){['start','round','end'].forEach(function(x){$(x).hidden=(x!==id)})}
+  $('nick1').textContent=rnd; $('name').placeholder=rnd;
+  try{$('name').value=localStorage.getItem('abrName')||''}catch(e){}
   $('opts').innerHTML=Q.map(function(q,i){return '<button data-q="'+i+'">'+q+'<span>'+B[i]+' Mbps</span></button>'}).join('');
   function round(){
     var n=picks.length;
     $('title').textContent='Second '+(n+1)+' of 5';
     var d=$('dots').children; for(var i=0;i<5;i++) d[i].className=i<=n?'on':'';
     $('pick').hidden=false; $('wait').hidden=true;
+    $('known').textContent = n===0 ? 'Last measured throughput 3 Mbps · buffer 2 s. Pick the quality for this segment.' : 'Use the bandwidth on the slide as your hint. Pick the quality for this segment.';
   }
-  $('go').onclick=function(){picks=[]; show('round'); round(); window.scrollTo(0,0)};
+  $('go').onclick=function(){var v=$('name').value.replace(/\s+/g,' ').trim().slice(0,24); nick=v||rnd; try{localStorage.setItem('abrName',v)}catch(e){} $('nick2').textContent=nick; picks=[]; show('round'); round(); window.scrollTo(0,0)};
   $('opts').onclick=function(e){
     var b=e.target.closest('button'); if(!b) return;
     var q=+b.getAttribute('data-q'); picks.push(q);
@@ -114,9 +135,19 @@ button:focus-visible,input:focus-visible{outline:3px solid #2b7cff;outline-offse
     $('avg').textContent=(sum/5).toFixed(2);
     $('bufend').textContent=buf.toFixed(1);
     $('pk').textContent=picks.map(function(q){return Q[q]}).join(' · ');
-    $('qoe').textContent=((sum-4.3*stall-dq)/5).toFixed(2);
+    var qoe=(sum-4.3*stall-dq)/5;
+    $('qoe').textContent=qoe.toFixed(2);
     show('end'); window.scrollTo(0,0);
+    send({nickname:nick,picks:picks.map(function(q){return Q[q]}).join(' '),freeze:+stall.toFixed(2),switches:sw,avg:+(sum/5).toFixed(2),qoe:+qoe.toFixed(2)});
   };
+  function send(d){
+    var el=$('sent');
+    if(!/^https:\/\//.test(ENDPOINT)){el.textContent='Score not sent (leaderboard not set up).';return}
+    el.textContent='Sending your score…';
+    fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)})
+      .then(function(){el.textContent='Score sent to the class leaderboard ✓'})
+      .catch(function(){el.textContent='Could not send your score. Check your connection and tap Play again.'});
+  }
   $('again').onclick=function(){show('start')};
 })();
 </script>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live leaderboard · Be the ABR algorithm</title>
+<style>
+:root{--bg:#F7F6F2;--ink:#13233A;--soft:#5a6576;--line:#D6D2C7;--card:#ECE9E1;--accent:#B4501F;--gold:#E8C547}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:40px 6vw 20px}
+.eyebrow{margin:0;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-size:18px}
+h1{margin:6px 0 0;font-size:clamp(32px,4vw,56px);line-height:1.05}
+.meta{display:flex;align-items:center;gap:18px;color:var(--soft);font-size:18px}
+.count{font-size:clamp(28px,3vw,44px);font-weight:700;color:var(--ink)}
+button{font:inherit;font-size:16px;font-weight:600;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer}
+main{padding:0 6vw 40px}
+table{width:100%;border-collapse:collapse;font-size:clamp(20px,1.8vw,28px)}
+th{text-align:left;font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);padding:10px 12px;border-bottom:3px solid var(--ink)}
+td{padding:12px;border-bottom:1px solid var(--line)}
+td.r,th.r{text-align:right}
+td.rank{font-weight:700;width:70px}
+td.qoe{font-weight:800}
+tr.top1 td{background:#FBF0C9}
+tr.top2 td,tr.top3 td{background:#F3EEE3}
+tr.best td{color:var(--soft);font-style:italic;border-bottom:none}
+.picks{color:var(--soft);font-size:.8em}
+.empty{padding:40px 12px;color:var(--soft);font-size:24px}
+.status{margin-top:14px;color:var(--soft);font-size:16px}
+</style>
+</head>
+<body>
+<header>
+<div>
+<p class="eyebrow">Be the ABR algorithm</p>
+<h1>Live leaderboard</h1>
+</div>
+<div class="meta">
+<span><span class="count" id="count">0</span> players</span>
+<button id="newround" title="Hide earlier results and start a fresh round">New round</button>
+</div>
+</header>
+<main>
+<table>
+<thead><tr><th>#</th><th>Nickname</th><th class="r">QoE</th><th class="r">Freeze</th><th class="r">Switches</th><th class="r">Avg bitrate</th><th>Picks</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<p class="status" id="status">Waiting for results…</p>
+</main>
+<script>
+// Paste your Apps Script web app URL here (same as in abr-game.html)
+var ENDPOINT = "https://script.google.com/macros/s/AKfycbwc96Pi9WHidWVtv8CygH-IPzqrm5uR4Bh5xSavTpOvSk4TMCNdrJqOM4kA2PXCGwC0/exec";
+(function(){
+  var since;
+  try{since=Number(localStorage.getItem('abrSince'))}catch(e){}
+  if(!since){since=Date.now()-3*60*60*1000}
+  function $(id){return document.getElementById(id)}
+  function td(text,cls){var c=document.createElement('td');c.textContent=text;if(cls)c.className=cls;return c}
+  function render(rows){
+    var tb=$('rows'); tb.innerHTML='';
+    $('count').textContent=rows.length;
+    if(!rows.length){var tr=document.createElement('tr');var c=td('No results yet. Scores appear here as soon as students finish.','empty');c.colSpan=7;tr.appendChild(c);tb.appendChild(tr)}
+    rows.forEach(function(r,i){
+      var tr=document.createElement('tr'); if(i<3) tr.className='top'+(i+1);
+      tr.appendChild(td(i+1,'rank'));
+      tr.appendChild(td(r.nickname));
+      tr.appendChild(td(Number(r.qoe).toFixed(2),'r qoe'));
+      tr.appendChild(td(Number(r.freeze).toFixed(1)+' s','r'));
+      tr.appendChild(td(r.switches,'r'));
+      tr.appendChild(td(Number(r.avg).toFixed(2)+' Mbps','r'));
+      tr.appendChild(td(r.picks,'picks'));
+      tb.appendChild(tr);
+    });
+    var b=document.createElement('tr'); b.className='best';
+    ['', 'Best possible', '1.60', '0.0 s', '3', '2.70 Mbps', '720p 720p 480p 720p 1080p'].forEach(function(t,i){b.appendChild(td(t,i>=2&&i<=5?'r':(i===6?'picks':'')))});
+    tb.appendChild(b);
+  }
+  function load(){
+    if(!/^https:\/\//.test(ENDPOINT)){$('status').textContent='Set ENDPOINT in this file to your Apps Script URL.';render([]);return}
+    fetch(ENDPOINT+'?since='+since+'&_='+Date.now())
+      .then(function(r){return r.json()})
+      .then(function(d){render(d.rows||[]);$('status').textContent='Updated '+new Date().toLocaleTimeString()+' · refreshes every 3 s'})
+      .catch(function(){$('status').textContent='Could not reach the results sheet. Retrying…'});
+  }
+  $('newround').onclick=function(){since=Date.now();try{localStorage.setItem('abrSince',String(since))}catch(e){};load()};
+  load(); setInterval(load,3000);
+})();
+</script>
+</body>
+</html>
