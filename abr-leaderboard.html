@@ -27,6 +27,17 @@ tr.best td{color:var(--soft);font-style:italic;border-bottom:none}
 .picks{color:var(--soft);font-size:.8em}
 .empty{padding:40px 12px;color:var(--soft);font-size:24px}
 .status{margin-top:14px;color:var(--soft);font-size:16px}
+/* compact view for embedding in the slides (?embed=1) */
+body.embed{font-size:16px;background:transparent}
+body.embed header{padding:0 0 10px;align-items:center}
+body.embed .eyebrow,body.embed h1{display:none}
+body.embed main{padding:0}
+body.embed table{font-size:24px}
+body.embed th{font-size:13px;padding:6px 8px}
+body.embed td{padding:5px 8px}
+body.embed .hide-e{display:none}
+body.embed .status{font-size:13px;margin-top:6px}
+body.embed button{font-size:13px;padding:4px 10px}
 </style>
 </head>
 <body>
@@ -42,15 +53,17 @@ tr.best td{color:var(--soft);font-style:italic;border-bottom:none}
 </header>
 <main>
 <table>
-<thead><tr><th>#</th><th>Nickname</th><th class="r">QoE</th><th class="r">Freeze</th><th class="r">Switches</th><th class="r">Avg bitrate</th><th>Picks</th></tr></thead>
+<thead><tr><th>#</th><th>Nickname</th><th class="r">QoE</th><th class="r">Freeze</th><th class="r">Switches</th><th class="r hide-e">Avg bitrate</th><th class="hide-e">Picks</th></tr></thead>
 <tbody id="rows"></tbody>
 </table>
 <p class="status" id="status">Waiting for results…</p>
 </main>
 <script>
 // Paste your Apps Script web app URL here (same as in abr-game.html)
+
 var ENDPOINT = "https://script.google.com/macros/s/AKfycbwc96Pi9WHidWVtv8CygH-IPzqrm5uR4Bh5xSavTpOvSk4TMCNdrJqOM4kA2PXCGwC0/exec";
 (function(){
+  var EMBED=/[?&]embed=1/.test(location.search); if(EMBED) document.body.classList.add('embed');
   var since;
   try{since=Number(localStorage.getItem('abrSince'))}catch(e){}
   if(!since){since=Date.now()-3*60*60*1000}
@@ -59,7 +72,7 @@ var ENDPOINT = "https://script.google.com/macros/s/AKfycbwc96Pi9WHidWVtv8CygH-IP
   function render(rows){
     var tb=$('rows'); tb.innerHTML='';
     $('count').textContent=rows.length;
-    if(!rows.length){var tr=document.createElement('tr');var c=td('No results yet. Scores appear here as soon as students finish.','empty');c.colSpan=7;tr.appendChild(c);tb.appendChild(tr)}
+    if(!rows.length){var tr=document.createElement('tr');var c=td('No results yet. Scores appear here as soon as students finish.','empty');c.colSpan=EMBED?5:7;tr.appendChild(c);tb.appendChild(tr)}
     rows.forEach(function(r,i){
       var tr=document.createElement('tr'); if(i<3) tr.className='top'+(i+1);
       tr.appendChild(td(i+1,'rank'));
@@ -67,12 +80,12 @@ var ENDPOINT = "https://script.google.com/macros/s/AKfycbwc96Pi9WHidWVtv8CygH-IP
       tr.appendChild(td(Number(r.qoe).toFixed(2),'r qoe'));
       tr.appendChild(td(Number(r.freeze).toFixed(1)+' s','r'));
       tr.appendChild(td(r.switches,'r'));
-      tr.appendChild(td(Number(r.avg).toFixed(2)+' Mbps','r'));
-      tr.appendChild(td(r.picks,'picks'));
+      tr.appendChild(td(Number(r.avg).toFixed(2)+' Mbps','r hide-e'));
+      tr.appendChild(td(r.picks,'picks hide-e'));
       tb.appendChild(tr);
     });
     var b=document.createElement('tr'); b.className='best';
-    ['', 'Best possible', '1.60', '0.0 s', '3', '2.70 Mbps', '720p 720p 480p 720p 1080p'].forEach(function(t,i){b.appendChild(td(t,i>=2&&i<=5?'r':(i===6?'picks':'')))});
+    ['', 'Best possible', '1.60', '0.0 s', '3', '2.70 Mbps', '720p 720p 480p 720p 1080p'].forEach(function(t,i){b.appendChild(td(t,(i>=2&&i<=5?'r':(i===6?'picks':''))+(i>=5?' hide-e':'')))});
     tb.appendChild(b);
   }
   function load(){
