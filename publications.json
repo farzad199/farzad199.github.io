@@ -1,6 +1,56 @@
 {
   "publications": [
      {
+      "number": 76,
+      "title": "Coordinated Multi-UAV Architecture for Wind Turbine Blade Inspection during Operation",
+      "authors": [
+        "M. Leopold",
+        "A. Fraess-Ehrfeld",
+        "F. Tashtarian"
+      ],
+      "venue": "WindEurope Annual Event 2027 (e-poster), Copenhagen, Denmark, April 20–22, 2027",
+      "thumbnail": "images/thumbs/76.png",
+      "selected": 0,
+      "award": "",
+      "links": {
+        "pdf": ""
+      }
+    },
+    {
+      "number": 75,
+      "title": "Receptive: Quality- and Energy-Aware Adaptive Neural-Enhanced Video Streaming",
+      "authors": [
+        "D. Lorenzi",
+        "F. Tashtarian",
+        "S. Gorinsky",
+        "M. Hajiesmaili",
+        "G. Simon",
+        "C. Timmerer"
+      ],
+      "venue": "ACM Transactions on Multimedia Computing, Communications, and Applications (TOMM)",
+      "thumbnail": "images/thumbs/75.png",
+      "selected": 1,
+      "award": "",
+      "links": {
+        "pdf": ""
+      }
+    },
+    {
+      "number": 74,
+      "title": "Cauldron: Decision-Faithful Transport Emulation for Pre-Production Regression Testing of Innovations at Hyperscale",
+      "authors": [
+        "Y. Shen", "H. Tong", "B. Wang", "Y. Xie", "H. Zhang", "F. Tashtarian",
+        "X. Duan", "M. Wang", "Y. Gao", "J. Chen", "M. Xu", "J. Wu"
+      ],
+      "venue": "24th USENIX Symposium on Networked Systems Design and Implementation (NSDI '27)",
+      "thumbnail": "images/thumbs/74.png",
+      "selected": 1,
+      "award": "",
+      "links": {
+        "pdf": ""
+      }
+    },
+    {
       "number": 73,
       "title": "Perceptual Refinement of an End-to-End Video Streaming Pipeline via Generative AI Layers",
       "authors": [
