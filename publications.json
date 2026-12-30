@@ -1,5 +1,24 @@
 {
   "publications": [
+    {
+      "number": 77,
+      "title": "Per-Title Encoding: Subjective and Objective Evaluation of Spatial-Temporal Trade-Offs",
+      "authors": [
+        "H. Amirpour",
+        "F. Tashtarian",
+        "L. Qu",
+        "W. Zhou",
+        "H. Liu",
+        "C. Timmerer"
+      ],
+      "venue": "The 18th ACM Multimedia Systems (MMSys) Conference, Ghent, Belgium, March 30 – April 2, 2027.",
+      "thumbnail": "images/thumbs/77.png",
+      "selected": 1,
+      "award": "",
+      "links": {
+        "pdf": ""
+      }
+    },
      {
       "number": 76,
       "title": "Coordinated Multi-UAV Architecture for Wind Turbine Blade Inspection during Operation",
